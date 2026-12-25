@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>THPS — Concrete Run</title>
+<style>
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#10151d;font-family:Impact,'Arial Black',sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:3px 3px 0 #111}
+.topbar{position:absolute;top:22px;left:28px;right:28px;display:flex;justify-content:space-between;align-items:flex-start}
+.stat{font-size:18px;letter-spacing:2px;text-transform:uppercase}.stat b{display:block;font-size:34px;color:#eaff32;letter-spacing:1px}
+.logo{position:absolute;left:50%;top:18px;transform:translateX(-50%) rotate(-2deg);font-size:27px;line-height:.78;text-align:center;letter-spacing:-1px;-webkit-text-stroke:1px #111}.logo span{display:block;color:#eaff32;font-size:38px}
+#combo{position:absolute;right:38px;bottom:38px;text-align:right;font-size:20px;opacity:0;transition:opacity .15s}#combo b{display:block;font-size:52px;color:#eaff32}#trick{position:absolute;left:50%;bottom:18%;transform:translateX(-50%);font-family:Arial,sans-serif;font-weight:900;font-size:24px;opacity:0;color:#fff;transition:opacity .12s}
+#prompt{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);text-align:center;color:#fff;text-shadow:3px 3px 0 #111;pointer-events:auto}#prompt h1{font-size:54px;margin:0;letter-spacing:-2px}#prompt p{font-family:Arial,sans-serif;font-weight:800;font-size:17px;margin:10px 0 22px;color:#dce6ef}button{border:3px solid #fff;background:#eaff32;color:#111;font-family:Impact,sans-serif;font-size:20px;padding:13px 28px;cursor:pointer;box-shadow:5px 5px 0 #111;pointer-events:auto}
+#controls{position:absolute;left:28px;bottom:24px;font-family:Arial,sans-serif;font-size:12px;font-weight:bold;color:#cdd6dc;opacity:.88}#controls kbd{display:inline-block;background:#17202a;border:1px solid #61707c;border-radius:3px;color:#fff;padding:5px 7px;margin:0 3px}
+#mobile{display:none;position:absolute;inset:auto 0 18px;justify-content:space-between;padding:0 18px;pointer-events:none}.mbtn{pointer-events:auto;width:62px;height:62px;border:2px solid rgba(255,255,255,.7);border-radius:50%;background:rgba(10,20,28,.65);color:#fff;font-family:Arial,sans-serif;font-weight:900;font-size:14px;box-shadow:none;padding:0}.arrows{display:flex;gap:8px}.actions{display:flex;gap:8px}
+@media(max-width:800px),(pointer:coarse){#mobile{display:flex}#controls{display:none}.topbar{top:12px;left:14px;right:14px}.logo{top:12px;font-size:20px}.logo span{font-size:30px}.stat{font-size:13px}.stat b{font-size:26px}#combo{right:18px;bottom:92px}#prompt h1{font-size:42px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><div class="topbar"><div class="stat">Score <b id="score">000000</b></div><div class="stat" style="text-align:right">Time <b id="time">2:00</b></div></div><div class="logo">CONCRETE<span>RUN</span></div><div id="combo">Combo <b id="comboScore">0</b></div><div id="trick">KICKFLIP</div><div id="controls"><kbd>WASD</kbd> Ride <kbd>SPACE</kbd> Ollie <kbd>J</kbd> Kickflip <kbd>K</kbd> Grind <kbd>R</kbd> Restart</div><div id="prompt"><h1 id="title">CONCRETE RUN</h1><p id="subtitle">LAND 2-MINUTE LINE • BUILD YOUR COMBO</p><button id="start">START RUN</button></div><div id="mobile"><div class="arrows"><button class="mbtn" id="left">LEFT</button><button class="mbtn" id="right">RIGHT</button></div><div class="actions"><button class="mbtn" id="grind">GRIND</button><button class="mbtn" id="jump">JUMP</button><button class="mbtn" id="trickBtn">TRICK</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const canvas=document.getElementById('game'), scene=new THREE.Scene();scene.background=new THREE.Color(0x91b0bd);scene.fog=new THREE.Fog(0x91b0bd,45,110);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,200),renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+scene.add(new THREE.HemisphereLight(0xddefff,0x50604d,2));const sun=new THREE.DirectionalLight(0xfff1c4,3);sun.position.set(-25,35,20);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=sun.shadow.camera.bottom=-50;sun.shadow.camera.right=sun.shadow.camera.top=50;scene.add(sun);
+// world
+const mat=(c,r=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r});const concrete=mat(0xb4b0a5,.9);const dark=mat(0x353d40,.8);const railMat=mat(0xaeb6b5,.25);
+function box(x,y,z,sx,sy,sz,m=concrete){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);return o}
+box(0,-.55,0,70,.7,90,mat(0x777c72));
+// skate textures / markings
+for(let i=-35;i<36;i+=5)box(i,.02,-12,.05,.04,70,mat(0x989d93));
+for(let i=-40;i<41;i+=10)box(0,.03,i,70,.04,.05,mat(0x989d93));
+// ramps
+function ramp(x,z,w,h,l,rot=0){const g=new THREE.BufferGeometry();const hw=w/2;const verts=new Float32Array([-hw,0,0,hw,0,0,-hw,0,l,hw,0,l,-hw,h,l,hw,h,l]);g.setAttribute('position',new THREE.BufferAttribute(verts,3));g.setIndex([0,1,2,1,3,2,0,4,1,4,5,1,2,3,4,3,5,4]);g.computeVertexNormals();const m=new THREE.Mesh(g,concrete);m.position.set(x,h/2,z);m.rotation.y=rot;m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+ramp(-18,4,8,4,13,Math.PI/2);ramp(-18,-9,8,4,13,Math.PI/2);ramp(18,4,8,4,13,-Math.PI/2);ramp(18,-9,8,4,13,-Math.PI/2);
+// pyramids, ledges, rails
+box(-7,1,-20,7,2,7,mat(0x9f9d91));box(-7,3,-20,5,2,5,mat(0xaaa79a));box(8,1,10,9,2,7,mat(0xaaa79a));box(8,2.8,10,6,1.6,5,mat(0xb3b0a3));
+function rail(x,y,z,length,rot=0){const r=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,length,10),railMat);r.rotation.z=Math.PI/2;r.rotation.y=rot;r.position.set(x,y,z);r.castShadow=true;scene.add(r);return r}
+rail(-9,1.15,-27,10);rail(12,1.7,20,11,Math.PI/2);
+// obstacles / art
+box(22,.9,32,12,1.8,3,concrete);box(-24,.8,-33,9,1.6,3,concrete);
+function textSign(x,z,text,color){const c=document.createElement('canvas');c.width=512;c.height=128;const q=c.getContext('2d');q.fillStyle='#20282e';q.fillRect(0,0,512,128);q.fillStyle=color;q.font='900 82px Arial';q.textAlign='center';q.textBaseline='middle';q.fillText(text,256,68);const s=new THREE.Mesh(new THREE.PlaneGeometry(10,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));s.position.set(x,4,z);s.rotation.y=-.35;scene.add(s)}
+textSign(-25,-39,'NO COMPLY','#eaff32');textSign(24,38,'CONCRETE','#ff6a38');
+// trees / city
+for(let i=0;i<16;i++){const x=i%2?-43:43,z=-38+i*5;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.35,.5,5,7),mat(0x4d3b2c));trunk.position.set(x,2,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(3.5,7,8),mat(i%2?0x3d6b50:0x557b57));crown.position.set(x,7,z);crown.castShadow=true;scene.add(crown)}
+// player
+const player=new THREE.Group();const board=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,.65),mat(0xf3df3e));board.castShadow=true;player.add(board);const deck=new THREE.Mesh(new THREE.BoxGeometry(.95,.95,.55),mat(0x20272c));deck.position.y=.65;deck.castShadow=true;player.add(deck);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,12,8),mat(0xb88b68));head.position.set(0,1.38,0);head.castShadow=true;player.add(head);const cap=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.12,10),mat(0xe6ef3b));cap.position.set(0,1.64,0);player.add(cap);scene.add(player);player.position.set(0,.2,22);
+let pos=new THREE.Vector3(0,.2,22),vel=new THREE.Vector3(),yaw=0,grounded=true,score=0,combo=0,comboTimer=0,running=false,timeLeft=120,gameOver=false,rotation=0,keys={};
+camera.position.set(-18,12,-18);
+camera.lookAt(new THREE.Vector3(0,1,6));
+const scoreEl=document.getElementById('score'),timeEl=document.getElementById('time'),prompt=document.getElementById('prompt'),title=document.getElementById('title'),subtitle=document.getElementById('subtitle'),trickEl=document.getElementById('trick'),comboEl=document.getElementById('combo'),comboScore=document.getElementById('comboScore');
+function start(){running=true;gameOver=false;score=0;combo=0;timeLeft=120;pos.set(0,.2,22);vel.set(0,0,0);yaw=0;prompt.style.display='none'}
+document.getElementById('start').onclick=start;
+addEventListener('keydown',e=>{keys[e.code]=true;if(!e.repeat&&running){if(e.code==='Space')jump();if(e.code==='KeyJ')kickflip();if(e.code==='KeyK')grind();if(e.code==='KeyR')reset()}});addEventListener('keyup',e=>keys[e.code]=false);
+function reset(){pos.set(0,.2,22);vel.set(0,0,0);yaw=0}
+function jump(){if(!running||!grounded)return;grounded=false;vel.y=8;addTrick('OLLIE',100)}
+function kickflip(){if(!running||!grounded)return;grounded=false;vel.y=7;rotation=6.28;addTrick('KICKFLIP',500)}
+function grind(){if(!running)return;addTrick('50-50 GRIND',250)}
+function addTrick(name,pts){trickEl.textContent=name;trickEl.style.opacity=1;setTimeout(()=>trickEl.style.opacity=0,700);combo+=pts;score+=pts;comboTimer=3;comboScore.textContent=combo.toLocaleString();comboEl.style.opacity=1}
+function bind(id,fn){const el=document.getElementById(id);el.addEventListener('pointerdown',e=>{e.prevent.preventDefault();fn()});}bind('jump',jump);bind('trickBtn',kickflip);bind('grind',grind);
+for(const id of ['left','right'])document.getElementById(id).addEventListener('pointerdown',e=>{keys[id==='left'?'KeyA':'KeyD']=true});for(const id of ['left','right'])document.getElementById(id).addEventListener('pointerup',e=>{keys[id==='left'?'KeyA':'KeyD']=false});
+function update(dt){if(running){timeLeft-=dt;if(timeLeft<=0){timeLeft=0;running=false;gameOver=true;title.textContent='RUN COMPLETE';subtitle.textContent='FINAL SCORE '+String(score).padStart(6,'0');document.getElementById('start').textContent='SKATE AGAIN';prompt.style.display='block'}comboTimer-=dt;if(comboTimer<=0)comboEl.style.opacity=0;let steer=(keys.KeyA||keys.ArrowLeft?-1:0)+(keys.KeyD||keys.ArrowRight?1:0);yaw-=steer*dt*2.1;let forward=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);const speed=forward===0?.5:10*forward;vel.x=Math.sin(yaw)*speed;vel.z=Math.cos(yaw)*speed;vel.y-=17*dt;if(!grounded){pos.y+=vel.y*dt;if(pos.y<=.2){pos.y=.2;vel.y=0;grounded=true;if(vel.x||vel.z)addTrick('LAND',100)}}pos.addScaledVector(vel,dt);if(pos.x>38||pos.x<-38||pos.z>43||pos.z<-43){pos.x=THREE.MathUtils.clamp(pos.x,-38,38);pos.z=THREE.MathUtils.clamp(pos.z,-43,43)}if(rotation){rotation-=dt*14;player.rotation.z+=dt*14;if(Math.abs(rotation)<.1){player.rotation.z=0;rotation=0}}}
+player.position.copy(pos);player.rotation.y=yaw;scoreEl.textContent=String(score).padStart(6,'0');timeEl.textContent=Math.floor(timeLeft/60)+':'+String(Math.ceil(timeLeft%60)).padStart(2,'0');}
+let last=performance.now();function loop(now){const dt=Math.min((now-last)/1000,.05);last=now;update(dt);let target;if(running){target=pos.clone().add(new THREE.Vector3(-Math.sin(yaw)*8,5,-Math.cos(yaw)*8));camera.position.lerp(target,.075);camera.lookAt(pos.clone().add(new THREE.Vector3(0,1,0)));}else{const idle=new THREE.Vector3(-18+Math.sin(now*.00012)*2,12,-18);camera.position.lerp(idle,.018);camera.lookAt(new THREE.Vector3(0,1,6));}renderer.render(scene,camera);requestAnimationFrame(loop)}requestAnimationFrame(loop);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
